@@ -11,13 +11,13 @@ for q in range(32):
   if 0<=x<8 and 0<=y<8:J[q][d]=x*4+y//2
 VV=[0]*128
 for q in range(32):
- r=q//4;f=q%4*2+(r&1);v=[5,0,2,5,9,14,21,0][r]
+ r=q//4;f=q%4*2+(r&1);v=[0,0,2,5,9,14,21,0][r]
  if 1<r<6 and 1<f<6:v+=3
  if f in(0,7):v-=1
  if r==0:v+=6 if f in(2,6)else 3
  VV[q]=100+v;VV[95-q]=100+v;VV[32+q]=VV[96+q]=126+2*(min(f,7-f)+min(r,7-r))
 g=random.Random(7).getrandbits;Z=[g(64)for _ in[0]*129]
-TT={};HS=[0]*2048;ND=0;NL=0;NB=10000
+TT={};HS=[0]*2048;ND=0;NL=0;NB=14000
 class A(Exception):pass
 def df(sq,pa,cp,ck,kg,oc,em,ek,sd,ot):
  a=0
@@ -50,12 +50,12 @@ def mk(P,sd,ev,mt,hh,m):
  while q:
   b=q&-q;s=q.bit_length()-1;q^=b;k=ck>>s&1;j=(e+k)*32+s;ev+=sg*VV[j];mt+=sg*(100+30*k);hh^=Z[j]
  return Q,ev,mt,hh
-def sr(P,sd,ev,mt,hh,q,gp,dep,al,be,pl):
+def sr(P,sd,ev,mt,hh,q,dep,al,be,pl):
  global ND
  ND+=1
  if ND>NL>0:raise A
  if q>=40:return 0
- ky=hh^(q<<20)^(gp+pl);e=TT.get(ky);tm=0
+ ky=hh^(q<<20)^pl;e=TT.get(ky);tm=e[3]if e else 0
  if e and e[0]>=dep:
   v=e[2]
   if not e[1] or e[1]==1 and v>=be or e[1]==2 and v<=al:return v
@@ -68,22 +68,22 @@ def sr(P,sd,ev,mt,hh,q,gp,dep,al,be,pl):
  for m in mv:
   f,t,c,k,w,p=m;s=HS[sd<<10|f<<5|t]
   if c:s=(1<<27)+16*c.bit_count()+8*(c&P[3-sd*2]).bit_count()+(30 if w else 0)
-  elif w:s=1<<26
+  if tm and(f,t,c)==tm:s=1<<28
   sc.append((-s,m))
  sc.sort();a0=al;best=-100001
  for i,(s,m) in enumerate(sc):
   Q,ev2,mt2,hh2=mk(P,sd,ev,mt,hh,m);nq=0 if m[2] else q+1
-  if i==0:v=-sr(Q,sd^1,ev2,mt2,hh2,nq,gp,dep-1,-be,-best,pl+1)
+  if i==0:v=-sr(Q,sd^1,ev2,mt2,hh2,nq,dep-1,-be,-best,pl+1)
   else:
-   v=-sr(Q,sd^1,ev2,mt2,hh2,nq,gp,dep-1,-best-1,-best,pl+1)
-   if best<v<be:v=-sr(Q,sd^1,ev2,mt2,hh2,nq,gp,dep-1,-be,-best,pl+1)
-  if v>best:best=v
+   v=-sr(Q,sd^1,ev2,mt2,hh2,nq,dep-1,-best-1,-best,pl+1)
+   if best<v<be:v=-sr(Q,sd^1,ev2,mt2,hh2,nq,dep-1,-be,-best,pl+1)
+  if v>best:best=v;bmv=m
   if best>=be:
    if not m[2] and not m[4]:HS[sd<<10|m[0]<<5|m[1]]+=dep*dep+1
    break
- TT[ky]=dep,2 if best<=a0 else 1 if best>=be else 0,best
+ TT[ky]=dep,2 if best<=a0 else 1 if best>=be else 0,best,bmv[:3]
  return best
-def ch(pos,legal,gp):
+def ch(pos,legal):
  global ND,NL
  s,si,q=pos.split();sd=si!='b';q=int(q);P=[0]*4;ev=mt=hh=0
  for i,o in enumerate(s):
@@ -100,7 +100,7 @@ def ch(pos,legal,gp):
   try:
    for i,m in enumerate(od):
     Q,ev2,mt2,hh2=mk(P,sd,ev,mt,hh,m);nq=0 if m[2] else q+1
-    v=-sr(Q,sd^1,ev2,mt2,hh2,nq,gp,dep-1,-100001,-best,1)
+    v=-sr(Q,sd^1,ev2,mt2,hh2,nq,dep-1,-100001,-best,1)
     no.append((-v,m))
     if v>best:best=v
   except A:break
@@ -113,5 +113,5 @@ g=post("/game",{})
 while g["status"]!="done":
  TT.clear()
  while g["status"]=="your_move":
-  g=post("/move",{"game":g["game"],"move":ch(g["position"],g["legal_moves"],len(g["moves"]))})
+  g=post("/move",{"game":g["game"],"move":ch(g["position"],g["legal_moves"])})
  g=post("/game",{})
